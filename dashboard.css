@@ -1,0 +1,2 @@
+/* Dashboard-only styles */
+.dashboard-intro{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}.dashboard-note{font-size:12px;color:var(--muted)}

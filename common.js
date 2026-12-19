@@ -1,0 +1,16 @@
+'use strict';
+const STORAGE_KEY = 'festflow_records';
+function loadRecords(){try{const value=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');return Array.isArray(value)?value.filter(r=>r&&typeof r.registrationId==='string'&&typeof r.name==='string'&&typeof r.type==='string'&&typeof r.phone==='string'&&r.details&&typeof r.details==='object'):[]}catch{return[]}}
+function saveRecords(records){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(records));return true}catch{showToast('Unable to save data. Check browser storage.');return false}}
+function normalize(value){return String(value||'').trim().toLowerCase()}
+function findRecord(records,id){return records.find(r=>normalize(r.registrationId)===normalize(id))}
+function generateId(records){let highest=0;records.forEach(r=>{const m=r.registrationId.match(/^FF-(\d+)$/i);if(m)highest=Math.max(highest,Number(m[1]))});return 'FF-'+String(highest+1).padStart(4,'0')}
+function el(tag,className='',text){const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node}
+function statusBadge(status){return el('span','status '+(status==='Participated'?'done':'waiting'),status||'Not Participated')}
+function emptyState(message){const box=el('div','empty');box.append(el('strong','',message),el('span','','No records to display.'));return box}
+function detail(label,value){const box=el('div','detail');box.append(el('span','',label),el('strong','',value||'—'));return box}
+let toastTimer;
+function showToast(message){const toast=document.getElementById('toast');if(!toast)return;toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2800)}
+function setupNavigation(){const sidebar=document.getElementById('sidebar'),overlay=document.getElementById('overlay'),menu=document.getElementById('menuBtn');if(!sidebar||!overlay||!menu)return;const close=()=>{sidebar.classList.remove('open');overlay.classList.remove('show')};menu.addEventListener('click',()=>{sidebar.classList.toggle('open');overlay.classList.toggle('show')});overlay.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape')close()})}
+function createRecordCard(record,showActions=false,onUpdate=()=>{},onDelete=()=>{}){const card=el('article','record-card'),info=el('div','record-info');info.append(el('h4','',record.name),el('p','',record.registrationId+' · '+record.type));const details=el('div','record-details');details.append(detail('Phone',record.phone),detail('Registration Date',record.registrationDate));Object.entries(record.details||{}).forEach(([key,value])=>details.append(detail(key.replace(/([A-Z])/g,' $1').replace(/^./,s=>s.toUpperCase()),value)));info.append(details);const actions=el('div','record-actions');actions.append(statusBadge(record.participationStatus));if(showActions){const mark=el('button','small-btn mark-btn',record.participationStatus==='Participated'?'Undo Participation':'Mark Participated');mark.type='button';mark.addEventListener('click',()=>onUpdate(record.registrationId));const del=el('button','small-btn delete-btn','Delete');del.type='button';del.addEventListener('click',()=>onDelete(record.registrationId));actions.append(mark,del)}card.append(info,actions);return card}
+setupNavigation();
